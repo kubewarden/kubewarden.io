@@ -22,8 +22,8 @@ jobs:
     env:
       # Updated by updatecli/updatecli.d/updcli-hugo-ver.yml together
       # with HUGO_VERSION in netlify.toml
-      HUGO_VERSION: 0.172.0
-      HUGO_SHA256: 6c945801f805c730c37dfc6ab98a06f98bd75f105bb5f9d8ce8ad4c1b7f15034
+      HUGO_VERSION: 0.172.1
+      HUGO_SHA256: 13d36715c8ec7a9996fa7a7e37cc16e21d7199f044aabb4a8a3cc139d860f37f
     steps:
       - name: Install hugo
         run: |
