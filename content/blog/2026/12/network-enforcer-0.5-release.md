@@ -15,11 +15,11 @@ We're happy to announce the release of
 We've spent a good part of this release cycle revisiting how Network Enforcer
 collects network traffic information from Istio ambient. This resulted in a
 fairly substantial change to our architecture and a new component in the
-project: the Network Enforcer agent.
+project: the Network Enforcer Agent.
 
 Alongside that, we've made it possible to configure which namespaces Network
-Enforcer learns from and brought our Helm chart in line with the other
-Kubewarden projects.
+Enforcer learns from and aligned our Helm chart with the conventions used by
+the other Kubewarden projects.
 
 Let's go through what's changed and why.
 
@@ -30,7 +30,8 @@ that our Istio integration relied on Fluent Bit to collect connection logs
 from ztunnel.
 
 We deployed Fluent Bit as a DaemonSet, parsed the logs using Lua scripts and
-forwarded the resulting events to the Network Enforcer controller over OTLP.
+forwarded the resulting events to the Network Enforcer controller over the
+OpenTelemetry Protocol.
 
 This worked reasonably well with a single controller replica. Things got
 a bit more complicated when we started running multiple replicas.
@@ -48,9 +49,9 @@ reliable, which is pretty much the opposite of what we wanted to achieve.
 
 We considered a few ways of addressing this problem, including keeping the
 Service endpoints in sync with the elected leader. Eventually, we decided
-to turn things around and have the controller ask for events instead.
+to invert the architecture and have the controller request events instead.
 
-### Meet the Network Enforcer agent
+### Meet the Network Enforcer Agent
 
 Starting with v0.5.0, we deploy our own agent on each node when using the
 Istio provider. Fluent Bit is no longer part of the deployment.
@@ -59,7 +60,7 @@ The agent is written in Go and has a relatively small set of responsibilities:
 reading ztunnel logs, parsing them and keeping the resulting events in memory
 until the controller comes to collect them.
 
-The data flow now looks something like this:
+The data flow now looks roughly like this:
 
 ```mermaid
 flowchart TB
@@ -99,7 +100,7 @@ there, and we didn't want to replicate them on every node.
 
 Those of you familiar with
 [Runtime Enforcer](https://github.com/kubewarden/runtime-enforcer)
-will probably recognize parts of this design. We've borrowed the same
+will probably recognize parts of this design. We borrowed the same
 ring buffer approach and adopted a similar way of collecting events from
 node-local agents.
 
@@ -145,9 +146,10 @@ some of the alternatives we considered, have a look at
 Replacing Fluent Bit also meant taking ownership of log tailing and
 parsing, something that turned out to be a project of its own.
 
-We evaluated several approaches before settling on our own Go
-implementation of a file tailer. We also ported the existing Lua parser
-to Go and added tests to check its behavior against the previous
+We evaluated several approaches before building our log reader on the
+OpenTelemetry Collector's `fileconsumer` library, which handles file tailing
+and rotation, plus our own checkpoint persistence. We also ported the existing
+Lua parser to Go and used parity tests to check that it matched the previous
 implementation.
 
 The agent mounts the node's `/var/log/pods` directory read-only and
@@ -159,22 +161,28 @@ CSI driver.
 
 Since the agent needs access to host logs and runs as root, its deployment
 isn't compatible with the Baseline or Restricted Pod Security Standards.
-Bear this in mind when choosing the namespace in which to install
+That was already the case before, when Fluent Bit was scraping the same
+directory. Bear this in mind when choosing the namespace in which to install
 Network Enforcer.
 
-For more details about deployment and security requirements, refer to the
-[Helm chart documentation](https://github.com/kubewarden/network-enforcer/tree/v0.5.0/charts/network-enforcer).
+For deployment and security requirements, read our
+[Production deployments](https://docs.kubewarden.io/network-enforcer/0.5/en/howtos/production-deployments.html)
+guidelines. For the requirements of each component, read the
+[Compatibility](https://docs.kubewarden.io/network-enforcer/0.5/en/reference/compatibility.html)
+page.
 
 ## Choosing which namespaces to learn from
 
-Until now, Network Enforcer would learn from workloads throughout the
-cluster.
+Until version 0.5, Network Enforcer would learn from all workloads throughout
+the cluster.
 
 While this is a convenient default when getting started, you might want
 to introduce Network Enforcer gradually, starting with a handful of
-applications or namespaces you manage.
+applications or namespaces that you manage.
 
-You can now configure a namespace selector in the Helm chart:
+You can now configure a namespace selector in the Helm chart. Pick any labels
+that fit your cluster. The example below selects namespaces that carry the
+label `network-enforcer-learning: enabled`:
 
 ```yaml
 learning:
@@ -211,7 +219,7 @@ We've also adopted the shared Helm values contract used by Runtime
 Enforcer and SBOMscanner.
 
 If you're deploying several Kubewarden components, you can now configure
-things such as image registries, pull secrets, scheduling constraints
+settings such as image registries, pull secrets, scheduling constraints
 and additional environment variables in a more consistent way across
 the different charts.
 
@@ -219,7 +227,9 @@ Settings can be defined at the `global` level, shared between workloads
 through `common`, or specified for individual components.
 
 There are some breaking changes in the chart, so take a look at the new
-values before upgrading. In particular:
+values and at the
+[upgrade path](https://docs.kubewarden.io/network-enforcer/0.5/en/reference/upgrade-path.html)
+documentation before upgrading. In particular:
 
 - Fluent Bit and its configuration have been removed. The new agent is
   configured under `controller.provider.istio.agent`.
@@ -238,7 +248,7 @@ global:
 ```
 
 If you don't configure a collector, you can still inspect violations
-through the status of your `WorkloadNetworkPolicy` resources.
+via the status of your `WorkloadNetworkPolicy` resources.
 
 The complete set of options is available in the
 [chart's values.yaml](https://github.com/kubewarden/network-enforcer/blob/v0.5.0/charts/network-enforcer/values.yaml).
@@ -286,8 +296,3 @@ In particular, we're curious to hear how the new Istio architecture behaves
 in clusters with different sizes and traffic patterns.
 
 Give it a try, and let us know how it goes!
-
-You can find us on the `#kubewarden` channel of the
-[Kubernetes Slack](https://kubernetes.slack.com/archives/C021F8SUXQ7),
-or reach out through our
-[GitHub discussions](https://github.com/kubewarden/community/discussions).
