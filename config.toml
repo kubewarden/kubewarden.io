@@ -37,6 +37,7 @@ linkedin = "https://www.linkedin.com/company/kubewarden/"
 mastodon = "https://hachyderm.io/@kubewarden"
 slack = "https://kubernetes.slack.com/?redir=%2Fmessages%2Fkubewarden"
 x = "https://x.com/kubewarden"
+youtube = "https://www.youtube.com/playlist?list=PLfAoTEAPazb6D_TBWZAWZtAnIbK6b7GTi"
 
 [outputs]
 home = ["HTML", "RSS"]
