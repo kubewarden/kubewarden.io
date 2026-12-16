@@ -152,21 +152,23 @@
 }
 .blog-single .blog-prose pre code { font-size: inherit; background: none; padding: 0; border-radius: 0; }
 
-/* Mermaid diagrams are rendered into the <pre> by the client-side script:
-   give them the page background instead of the code-block look. */
+/* Mermaid uses a neutral, light palette. Keep it legible in dark mode by
+   placing every blog diagram on a matching light panel. */
 .blog-single .blog-prose pre.mermaid {
-  background: transparent;
-  padding: 0;
+  --mermaid-background: #f6f7f9;
+  background: var(--mermaid-background);
+  border: 1px solid #e5e7ec;
+  padding: 1.8rem;
   text-align: center;
 }
 .blog-single .blog-prose pre.mermaid svg { max-width: 100%; height: auto; }
 /* Mermaid paints a box behind each edge label (.labelBkg) so the label
-   hides the line under it. Paint it with the page color, so it follows the theme. */
+   hides the line under it. Match the panel background and text color. */
 .blog-single .blog-prose pre.mermaid .labelBkg,
 .blog-single .blog-prose pre.mermaid .edgeLabel,
 .blog-single .blog-prose pre.mermaid .edgeLabel p {
-  background-color: var(--page-bg) !important;
-  color: var(--text) !important;
+  background-color: var(--mermaid-background) !important;
+  color: #333 !important;
 }
 .blog-single .blog-prose pre.mermaid .labelBkg { padding: .15em .4em; border-radius: .3em; }
 
