@@ -97,6 +97,42 @@ them now, so that you have time to prepare:
   controller. If you run 1.38 or older, upgrade to 1.39, 1.40, or 1.41 first.
   Then upgrade to 1.42.
 
+## Deprecation: legacy Cosign (v1) signatures
+
+We are deprecating support for verifying Kubewarden policies and container
+images signed with the legacy Cosign (v1) format. In a future release,
+Kubewarden will verify only signatures in the Sigstore protobuf bundle format
+(v2), stored through OCI 1.1 referrers.
+
+This follows changes in Sigstore. [Cosign v3](https://blog.sigstore.dev/cosign-3-0-available/)
+uses the new bundle format by default and deprecates legacy detached signatures.
+The planned [Cosign v4 release](https://github.com/sigstore/cosign/issues/5278)
+will remove support for legacy signatures.
+
+To check an artifact for a v2 signature, use Cosign v3.0 or later. Cosign v3
+uses this format by default. With Cosign v2.6 or later, add
+`--new-bundle-format=true`. Include your usual key or keyless identity flags:
+
+```bash
+cosign verify --new-bundle-format=true \
+  <YOUR_KEY_OR_IDENTITY_FLAGS> \
+  <REGISTRY>/<ARTIFACT>@sha256:<DIGEST>
+```
+
+If verification with the v2 format finds no matching bundle, but verification
+with `--new-bundle-format=false` succeeds, the artifact has only a legacy v1
+signature.
+
+You can add a v2 signature to the existing digest. You do not need to rebuild
+the policy or image. Use Cosign v3.0 or later. With Cosign v2.6 or later,
+add `--new-bundle-format=true` to the command. This adds a v2 signature
+alongside any existing v1 signature:
+
+```bash
+cosign sign <YOUR_SIGNING_FLAGS> \
+  <REGISTRY>/<ARTIFACT>@sha256:<DIGEST>
+```
+
 ## A more reliable Audit Scanner
 
 In this release, the Audit Scanner reports its failures more clearly. If it
