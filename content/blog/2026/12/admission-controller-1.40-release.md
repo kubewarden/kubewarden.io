@@ -2,6 +2,7 @@
 title: "Admission Controller 1.40 Release"
 authors:
   - José Guilherme Vanz
+  - Víctor Cuadrado Juan
 date: 2026-12-21
 components:
   - Admission Controller
@@ -9,95 +10,152 @@ types:
   - release
 ---
 
-The year is almost over, and Admission Controller 1.40 is the last release of
-2026. In this release, we close a gap in the policy store, we fix problems in
-the Audit Scanner, and we replace an old date and time library. We also
-announce four removals in 1.42, so that you have time to plan.
+The year is almost over, and Admission Controller v1.40 is the last release of
+2026, ready to enjoy festivities with you all. For this release we have a
+security advisory fix among general fixes. Also, Admission Controller has its
+eyes already on the New Year's resolutions, so we are announcing deprecations
+for you to plan ahead with.
 
-Two changes in this release can break an existing setup. Read the first two
-sections before you upgrade.
+## Breaking: `http://` and `https://` policies now disabled by default
 
-## Breaking: `http://` and `https://` policies need a flag
+From the beginning, `kwctl` and `policy-server` supported pulling and pushing
+policies through `http://` and `https://` protocols, in addition with
+interacting with OCI registries.
 
-Before, `kwctl` and policy-server downloaded policies from `http://` and
-`https://` URLs. Now, they reject these URLs by default. The reason is the
-local policy store. The store uses only the path of the URL as the key for a
-policy. Two URLs that differ only in the query string, for example
-`policy.wasm?v=1` and `policy.wasm?v=2`, get the same store entry. Thus, one
-policy can load the Wasm module of a different policy. This change does not
-apply to `registry://` and `file://` URLs, or to the `insecure_sources`
-configuration.
+Now, OCI registries are ubiquitous. Since the start of the project we have bet
+in shipping policies as OCI artifacts, and every player in the space has
+converged on the same approach. It's easier, more featureful, and more secure
+to just use an OCI registry: they provide authentication and authorization,
+nice artifact schemes, and an extensive ecosystem.
 
-To allow `http(s)://` policies in `kwctl`, add the global flag
-`--enable-http-policies`, for example
-`kwctl --enable-http-policies pull <uri>`. Without the flag, commands such as
-`pull`, `run`, `inspect`, and `push` fail for an `http(s)://` URI, and
-`kwctl policies` does not show the store entries of these URLs. If you use
-the air-gap scripts, pass the flag to both scripts.
+Therefore, we are declaring the deprecation of pulling and pushing policies via
+`http://`,`https://` protocols. They are now disabled by default, behind a
+feature flag, and their support will be removed in Admission Controller v1.41. 
 
-To allow `http(s)://` policies in policy-server, set the environment variable
-`KUBEWARDEN_ENABLE_HTTP_POLICIES` to `"true"` in `spec.env` of the
-PolicyServer. For the default PolicyServer of the Helm chart, add the
-variable to `policyServer.env`, and keep the default entries of that list.
-Without the variable, policy-server does not start when the `module` of a
-policy is an `http(s)://` URL. The controller still accepts such a policy,
-but it returns a warning when you create or update the policy.
+How to migrate: move the policies to an OCI registry
 
-> ⚠️ **Warning** ⚠️
->
-> The `--enable-http-policies` flag and the
-> `KUBEWARDEN_ENABLE_HTTP_POLICIES` variable are deprecated. We plan to
-> remove them, and the support for `http(s)://` policies, in 1.42. Move your
-> policies to an OCI registry before then. You can use `kwctl` to copy each
-> policy:
->
-> ```console
-> kwctl --enable-http-policies pull https://example.com/policy.wasm
-> kwctl --enable-http-policies push https://example.com/policy.wasm \
->   registry://registry.example.com/policies/my-policy:v1.0.0
-> ```
+```console
+kwctl --enable-http-policies pull https://example.com/policy.wasm
+kwctl --enable-http-policies push https://example.com/policy.wasm \
+  registry://registry.example.com/policies/my-policy:v1.0.0
+```
 
-## Breaking: an empty `namespacedPoliciesCapabilities` now denies all
 
-`namespacedPoliciesCapabilities` is a field of the PolicyServer. It lists the
-host capabilities that namespaced policies can use. A host capability is a
-call from a policy to the host, for example to read a Kubernetes resource.
+### `kwctl`
 
-Before, the Helm value `policyServer.namespacedPoliciesCapabilities: []`
-added no field to the default PolicyServer. The PolicyServer then allowed all
-host capabilities to namespaced policies. A Go client that sent an empty
-`spec.namespacedPoliciesCapabilities` got the same result. Thus, namespaced
-policies got more access than the configuration permitted. This behavior also
-did not agree with the CRD documentation.
+Now, the following fails for policies with an `http(s)://` policy: kwctl's
+`pull`, `run`, `bench`, `scaffold manifest`, `inspect`, `push`,
+`save`, and `rm`. The `kwctl policies` command hides these `http(s)://`
+policies in the store and emits a warning.
 
-Now, the values have these meanings:
+To keep the deprecated behavior, use the global flag `--enable-http-policies`,
+for example `kwctl --enable-http-policies pull <uri>`.
 
-- `[]` denies all host capabilities to namespaced policies.
-- `null` allows all host capabilities, as before.
-- `["*"]` also allows all host capabilities.
+### Policy Servers
 
-## Planned removals in 1.42
+Now, the `policy-server` binary does not start when a policy module is an
+`http(s)://` URL.
 
-We plan to remove these features in Admission Controller 1.42. We announce
-them now, so that you have time to prepare:
+To keep the deprecated behavior, configure the PolicyServer CR by set the
+following env var in the PolicyServer spec:
 
-- The support for `http://` and `https://` policies, and the
-  `--enable-http-policies` flag. See the first section of this post.
-- The policy-reporter subchart. A subchart is a Helm chart that our chart
-  installs. You turn it on with the `auditScanner.policyReporter` Helm value.
-  If you use it, install
-  [Policy Reporter](https://github.com/kyverno/policy-reporter) with its own
-  Helm chart before 1.42.
-- The `wgpolicyk8s.io` PolicyReport resources in the Audit Scanner. The Audit
-  Scanner will write its results only as OpenReports. OpenReports is already
-  the default value of `auditScanner.reportCRDsKind`. If you set
-  `policyreport`, or if the value is empty, change it to `openreports`.
-- The pre-upgrade hook that 1.39 added for the new certificate management.
-  The hook prepares the certificate objects of older charts for the
-  controller. If you run 1.38 or older, upgrade to 1.39, 1.40, or 1.41 first.
-  Then upgrade to 1.42.
+```yaml
+apiVersion: policies.kubewarden.io/v1
+kind: PolicyServer
+metadata:
+  name: my-policyserver
+spec:
+  env:
+    - name: KUBEWARDEN_ENABLE_HTTP_POLICIES
+      value: "true"
+```
 
-## Deprecation: legacy Cosign (v1) signatures
+For the default PolicyServer of the Helm chart, add the variable to
+`policyServer.env` values, and keep the default entries of that list. With
+that configuration, the controller accepts `http(s)` policies, but will
+return a warning when you create or update a policy with `kubectl`.
+
+## Breaking: `namespacedPoliciesCapabilities: []` now denies all
+
+The PolicyServer field `spec.namespacedPoliciesCapabilities` lists the host
+capabilities that namespaced policies can use. A host capability is a call from
+a policy to the host, for example to read a Kubernetes resource.
+
+Before, setting the PolicyServer `spec.namespacedPoliciesCapabilities: []`
+either to a PolicyServer CR or to the default PolicyServer in the Helm values,
+added no field to the default PolicyServer. This introduced a bug where
+PolicyServer allowed all host capabilities to namespaced policies. Thus,
+namespaced policies got more access than the configuration permitted. This
+behavior also did not agree with the CRD documentation.
+
+Now, `spec.namespacedPoliciesCapabilities: []` denies all host capabilities to
+namespaced policies. Setting `null` or `["*"]`, as before, allows all host
+capabilities.
+
+How to migrate:
+Configure your PolicyServers with `spec.namespacedPoliciesCapabilities` as needed,
+and configure the default PolicyServer in the Helm chart with
+`policyServer.namespacedPoliciesCapabilities`.
+
+Note: if you are setting this value in the Helm chart for the default
+PolicyServer, don't use `--set` as Helm will simplify the empty list away,
+use `--set-json 'policyServer.namespacedPoliciesCapabilities=[]'` or pass it
+with a `-f values.yml`.
+
+## Deprecating support for `http://` and `https://` policies
+
+See the first section of this post. We intend for this support to be removed 2
+releases from now in `v1.42`.
+
+## Deprecating the policy-reporter subchart
+
+Since some time, we bundle [Policy
+Reporter](https://kyverno.github.io/policy-reporter-docs/) as a subchart of the
+adm-controller chart, and it can be enabled by setting the
+`auditScanner.policyReporter` Helm value.
+
+We find that the inmense majority of reported CVEs for our chart come from this
+policy-reporter subchart, for which we are not the maintainers and have no
+control of.
+
+Therefore, we are declaring it as deprecated, and we intent to stop bundling it
+in our chart 2 releases from now in `v1.42`.
+
+We will still support Policy Reporter along Kubewarden's Admission Controller,
+just not carrying as a subchart, since we are drivers of https://openreports.io
+and our Audit Scanner produces OpenReports CRs that the Policy Reporter can
+consume.
+
+How to migrate: install the Policy Reporter chart on your own, no need for
+change of its Values configuration.
+
+## Deprecating `wgpolicyk8s.io` PolicyReport CRs
+
+Since some time, the Audit Scanner writes its results as
+[OpenReports](https://openreports.io) CRs or `wgpolicyk8s` PolicyReports
+CRs. OpenReports are already the default, set in `auditScanner.reportCRDsKind`. 
+
+We are declaring the second option, `wgpolicyk8s` PolicyReports CRs deprecated,
+and we intend to remove its support 2 releases from now in `v1.42`.
+
+How to migrate:
+If you set the Value `auditScanner.reportCRDsKind` to `policyreport`, change it
+to `openreports` or leave it empty.
+  
+## Deprecating the pre-upgrade Helm hook (v1.38 to v1.39 upgrade)
+  
+With `v1.39`, we added a pre-upgrade Helm hook that took care of cleaning up
+old certificates from `v1.38` and triggering a certificate rotation in
+`v1.39`. It is configurable in the Helm values `preDeleteHook`, which was
+used as a temporary alias.
+
+This pre-upgrade hook is only useful for updates from `v1.38` to `v1.39`, and
+is not needed afterwards.
+
+We are declaring it deprecated and we intend to remove it 2 releases from now
+in `v1.42`.
+
+## Deprecating legacy Cosign (v1) signatures
 
 We are deprecating support for verifying Kubewarden policies and container
 images signed with the legacy Cosign (v1) format. In a future release,
@@ -135,55 +193,16 @@ cosign sign <YOUR_SIGNING_FLAGS> \
 
 ## A more reliable Audit Scanner
 
-In this release, the Audit Scanner reports its failures more clearly. If it
-cannot list the namespaces, the Job now fails with an error. Before, it
-stopped with a nil pointer error. If the scan of the cluster-wide resources
-fails, the scan of the namespaces now continues, and the run shows all errors
-at the end. We also fixed a data race that sometimes lost an error when two
-namespace scans failed at the same time.
+Audit Scanner continuously informs on the compliance state of the cluster. For
+that, it must continue gracefully on errors, so no Resource is left unscanned.
+Users can consume its output via OpenReports CRs, or by feeding its
+instrumentalization and logs into a separate tracing and logging tool.
 
-The output of the Audit Scanner is also better. The `--output-scan` flag
-prints the reports again. After the move to OpenReports, it printed empty
-objects. Command errors are now JSON, error logs go to stderr, and all other
-logs go to stdout. An incorrect log level and a namespace scan that cannot
-start now give clear error messages.
-
-## Other improvements and bug fixes
-
-- Nobody maintains the `chrono` Rust crate now, so we removed it from our
-  Rust code. It is still an indirect dependency, through the `cel` crate.
-- Burrego, our Rego engine, now uses the
-  [`jiff`](https://github.com/BurntSushi/jiff) crate for the `time.*`
-  built-ins of Rego policies. We kept the old behavior, for example the
-  formats that `time.parse_rfc3339_ns` accepts and the handling of leap
-  seconds. There is one exception: `time.date` now accepts time zone names
-  in uppercase and lowercase, so `"us/pacific"` works. If a Rego policy gives
-  a different time result after the upgrade, open an issue.
-- The host callback for certificate verification now uses the `time` crate
-  to read `not_after`. `not_after` is an optional field of the request. It
-  gives the time at which the certificate must be valid. If this time is
-  before 1970, the callback now returns the error "Timestamp not_after is
-  before the Unix epoch". Before, the callback changed this time into a wrong
-  date far in the future. It then reported the certificate as expired. The
-  parser is also more strict. It rejects the U+2212 minus sign in time zone
-  offsets.
-- In sidecar mode, the controller now sends its telemetry to the
-  OpenTelemetry Collector sidecar at `http://localhost:4317`. Before, the
-  Helm chart set `https://localhost:4317`.
-- We added a [Trivy](https://trivy.dev) scan to our CI. It looks for known
-  vulnerabilities in the Go and Rust dependencies. It runs on each pull
-  request, on each push to the main branch, and one time each day.
-- The repository now has
-  [migration guides](https://github.com/kubewarden/adm-controller/tree/main/docs/migration-guides).
-  Pull requests with a breaking change add an entry there. Thus, all the
-  upgrade steps are in one place.
-- As usual, we updated many dependencies.
-
-## Getting in touch
-
-Join the conversation on
-[Slack](https://kubernetes.slack.com/?redir=%2Fmessages%2Fkubewarden) or
-[GitHub discussions](https://github.com/orgs/kubewarden/discussions), and tell
-us what you think of Kubewarden 1.40!
+In some cases, the Audit Scanner stopped processing further if it errored when
+querying for namespace lists and cluster-wide resources. Now, the scans
+continue and the run shows all errors at the end. We have also fixed a
+regression on the Audit Scanner structured logs in JSON, all error logs and now
+JSON and go to sterr, and all other logs go to stdout. This simplifies
+consuming the Audit Scanner by other tools.
 
 Happy holidays, and see you in 2027!
