@@ -18,7 +18,7 @@ for you to plan ahead with.
 
 ## Breaking: `http://` and `https://` policies now disabled by default
 
-From the beginning, `kwctl` and `policy-server` supported pulling ```
+From the beginning, `kwctl` and `policy-server` supported pulling
 policies through `http://` and `https://` protocols, in addition with
 interacting with OCI registries.
 
@@ -28,7 +28,7 @@ converged on the same approach. It's easier, more featureful, and more secure
 to just use an OCI registry: they provide authentication and authorization,
 nice artifact schemes, and an extensive ecosystem.
 
-Therefore, we are declaring the deprecation of pulling and pushing policies via
+Therefore, we are declaring the deprecation of pulling policies via
 `http://`,`https://` protocols. They are now disabled by default, behind a
 feature flag, and their support will be removed in Admission Controller v1.41. 
 
