@@ -18,7 +18,7 @@ for you to plan ahead with.
 
 ## Breaking: `http://` and `https://` policies now disabled by default
 
-From the beginning, `kwctl` and `policy-server` supported pulling and pushing
+From the beginning, `kwctl` and `policy-server` supported pulling ```
 policies through `http://` and `https://` protocols, in addition with
 interacting with OCI registries.
 
