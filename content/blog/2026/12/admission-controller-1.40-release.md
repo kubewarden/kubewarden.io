@@ -19,17 +19,17 @@ for you to plan ahead with.
 ## Advisory: `http://` and `https://` policies now disabled by default (CVSS 7.1)
 
 From the beginning, `kwctl` and `policy-server` supported pulling
-policies through `http://` and `https://` protocols, in addition with
+policies through `http://` and `https://` protocols, in addition to
 interacting with OCI registries.
 
 Now, OCI registries are ubiquitous. Since the start of the project we have bet
-in shipping policies as OCI artifacts, and every player in the space has
+on shipping policies as OCI artifacts, and every player in the space has
 converged on the same approach. It's easier, more featureful, and more secure
 to just use an OCI registry: they provide authentication and authorization,
 nice artifact schemes, and an extensive ecosystem.
 
 Therefore, we are declaring the deprecation of pulling policies via
-`http://`,`https://` protocols. They are now disabled by default, behind a
+`http://` and `https://` protocols. They are now disabled by default, behind a
 feature flag, and their support will be removed in Admission Controller v1.41. 
 
 This is motivated by the security advisory
@@ -99,11 +99,11 @@ return a warning when you create or update a policy with `kubectl`.
 
 The PolicyServer field `spec.namespacedPoliciesCapabilities` lists the host
 capabilities that namespaced policies can use. A host capability is a call from
-a policy to the host, for example to read a Kubernetes resource.
+a policy to the host, for example, to read a Kubernetes resource.
 
 Before, setting the PolicyServer `spec.namespacedPoliciesCapabilities: []`
 either to a PolicyServer CR or to the default PolicyServer in the Helm values,
-added no field to the default PolicyServer. This introduced a bug where
+did not add a field to the default PolicyServer. This introduced a bug where
 PolicyServer allowed all host capabilities to namespaced policies. Thus,
 namespaced policies got more access than the configuration permitted. This
 behavior also did not agree with the CRD documentation.
@@ -124,24 +124,24 @@ with a `-f values.yml`.
 
 ## Deprecating support for `http://` and `https://` policies
 
-See the first section of this post. We intend for this support to be removed 2
+See the first section of this post. We intend for this support to be removed two
 releases from now in `v1.42`.
 
 ## Deprecating the policy-reporter subchart
 
-Since some time, we bundle [Policy
+For some time, we bundle [Policy
 Reporter](https://kyverno.github.io/policy-reporter-docs/) as a subchart of the
 adm-controller chart, and it can be enabled by setting the
 `auditScanner.policyReporter` Helm value.
 
 We find that the inmense majority of reported CVEs for our chart come from this
 policy-reporter subchart, for which we are not the maintainers and have no
-control of.
+control over.
 
 Therefore, we are declaring it as deprecated, and we intent to stop bundling it
-in our chart 2 releases from now in `v1.42`.
+in our chart two releases from now in `v1.42`.
 
-We will still support Policy Reporter along Kubewarden's Admission Controller,
+We will still support Policy Reporter along with Kubewarden's Admission Controller,
 just not carrying as a subchart, since we are drivers of https://openreports.io
 and our Audit Scanner produces OpenReports CRs that the Policy Reporter can
 consume.
@@ -151,12 +151,12 @@ change of its Values configuration.
 
 ## Deprecating `wgpolicyk8s.io` PolicyReport CRs
 
-Since some time, the Audit Scanner writes its results as
+For some time, the Audit Scanner writes its results as
 [OpenReports](https://openreports.io) CRs or `wgpolicyk8s` PolicyReports
 CRs. OpenReports are already the default, set in `auditScanner.reportCRDsKind`. 
 
 We are declaring the second option, `wgpolicyk8s` PolicyReports CRs deprecated,
-and we intend to remove its support 2 releases from now in `v1.42`.
+and we intend to remove its support two releases from now in `v1.42`.
 
 How to migrate:
 If you set the Value `auditScanner.reportCRDsKind` to `policyreport`, change it
@@ -172,7 +172,7 @@ used as a temporary alias.
 This pre-upgrade hook is only useful for updates from `v1.38` to `v1.39`, and
 is not needed afterwards.
 
-We are declaring it deprecated and we intend to remove it 2 releases from now
+We are declaring it deprecated and we intend to remove it two releases from now
 in `v1.42`.
 
 ## Deprecating legacy Cosign (v1) signatures
