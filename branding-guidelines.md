@@ -37,7 +37,7 @@ Use official [CNCF Kubewarden logos](https://github.com/cncf/artwork/blob/main/e
 
 ## Typography
 
-The following fonts have been used since the project inception:
+We use the following fonts:
 
 | Role | Font | Weight |
 |---|---|---:|
