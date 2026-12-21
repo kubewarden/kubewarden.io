@@ -16,7 +16,7 @@ security advisory fix among general fixes. Also, Admission Controller has its
 eyes already on the New Year's resolutions, so we are announcing deprecations
 for you to plan ahead with.
 
-## Breaking: `http://` and `https://` policies now disabled by default
+## Advisory: `http://` and `https://` policies now disabled by default (CVSS 7.1)
 
 From the beginning, `kwctl` and `policy-server` supported pulling
 policies through `http://` and `https://` protocols, in addition with
@@ -31,6 +31,26 @@ nice artifact schemes, and an extensive ecosystem.
 Therefore, we are declaring the deprecation of pulling policies via
 `http://`,`https://` protocols. They are now disabled by default, behind a
 feature flag, and their support will be removed in Admission Controller v1.41. 
+
+This is motivated by the security advisory
+[GHSA-67rg-x5hg-wfxq](https://github.com/kubewarden/adm-controller/security/advisories/GHSA-67rg-x5hg-wfxq)
+(CVSS 7.1), reported by Shiran Guez ([`sguez`](sguez) on GitHub). We thank
+them for the responsible disclosure.
+
+As explained in the advisory, there may be policy cache collisions between
+policies obtained via http(s). For example, the following 2 policies have
+the same local store destination:
+```
+https://policies.example/policy.wasm?tenant=attacker
+https://policies.example/policy.wasm?tenant=victim
+
+<store>/https/policies.example/policy.wasm
+```
+
+We could have sanitized the URL for `?k=v` queries (part of the HTTP(s)
+protocol) and `#frag` fragments (not part of the protocol) and continue
+supporting http(s), but for the reasons stated above, we are declaring http(s)
+as insecure and disabling it as default.
 
 How to migrate: move the policies to an OCI registry
 
