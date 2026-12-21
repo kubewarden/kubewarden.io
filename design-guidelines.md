@@ -1,4 +1,4 @@
-# Kubewarden branding guidelines
+# Kubewarden design guidelines
 
 ## Brand identity
 
