@@ -221,8 +221,8 @@ instrumentalization and logs into a separate tracing and logging tool.
 In some cases, the Audit Scanner stopped processing further if it errored when
 querying for namespace lists and cluster-wide resources. Now, the scans
 continue and the run shows all errors at the end. We have also fixed a
-regression on the Audit Scanner structured logs in JSON, all error logs and now
-JSON and go to sterr, and all other logs go to stdout. This simplifies
+regression on the Audit Scanner structured logs in JSON, all error logs are now
+JSON and go to stderr, and all other logs go to stdout. This simplifies
 consuming the Audit Scanner by other tools.
 
 Happy holidays, and see you in 2027!
